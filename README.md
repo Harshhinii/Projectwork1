@@ -8,46 +8,7 @@
 
 ## System Architecture
 
-```mermaid
-flowchart LR
-    subgraph Input["1. Evidence Sources"]
-        A1["Standard JSON / JSONL / CSV"]
-        A2["Sysmon JSONL (flat & nested)"]
-        A3["Volatility 3 JSON\n(pslist / netscan / malfind)"]
-        A4["Manual Entry & Paste"]
-        A5["Windows Collector\n(collect-windows-evidence.ps1)"]
-    end
-
-    subgraph Engine["2. Core TypeScript Pipeline (Client or POST /api/analyze)"]
-        B["Evidence Parser\nlib/parsers/evidenceParser.ts"]
-        C["Association Engine (Union-Find)\nlib/association/associationEngine.ts"]
-        D["Mismatch Audit\nlib/mismatch/mismatchEngine.ts"]
-        E["Evidence Fusion (Geometric Discounting)\nlib/fusion/fusionEngine.ts"]
-    end
-
-    subgraph Eval["3. Synthetic Evaluation (POST /api/synthetic)"]
-        F["Generators A & B\nlib/synthetic/syntheticGenerator.ts"]
-        G["L2 Logistic Calibration & Metrics\nBrier / ECE / Log-loss / ROC-AUC"]
-    end
-
-    subgraph UI["4. Interactive Workspace & Exports"]
-        H1["Overview Dashboard (Recharts)"]
-        H2["Association / Fusion / Mismatch Views"]
-        H3["Calibration & Reliability Diagrams"]
-        H4["Reports (PDF / JSON / CSV)"]
-        H5["Settings & sessionStorage"]
-    end
-
-    A1 & A2 & A3 & A4 & A5 --> B
-    B --> C
-    B --> D
-    C --> E
-    D -->|"Optional shrinkage (rho_max)"| E
-    F --> G
-    C & D & E --> H1 & H2 & H4
-    G --> H3
-    H5 -.->|"delta, rho_max, b, rule, API mode"| Engine
-```
+![ForensiFuse System Architecture](docs/architecture.jpg)
 
 ## Dashboard Screenshots
 
