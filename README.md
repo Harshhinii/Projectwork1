@@ -2,6 +2,65 @@
 
 **ForensiFuse** is a Next.js (App Router) + TypeScript web application for cross-tool digital evidence ingestion, association analysis, redundancy-aware evidence fusion, mismatch auditing, and probability calibration.
 
+## Live Demo
+
+- **Vercel Deployment:** *Pending — add your deployed Vercel URL here (and in GitHub About → Website) once imported on Vercel.*
+
+## System Architecture
+
+```mermaid
+flowchart LR
+    subgraph Input["1. Evidence Sources"]
+        A1["Standard JSON / JSONL / CSV"]
+        A2["Sysmon JSONL (flat & nested)"]
+        A3["Volatility 3 JSON\n(pslist / netscan / malfind)"]
+        A4["Manual Entry & Paste"]
+        A5["Windows Collector\n(collect-windows-evidence.ps1)"]
+    end
+
+    subgraph Engine["2. Core TypeScript Pipeline (Client or POST /api/analyze)"]
+        B["Evidence Parser\nlib/parsers/evidenceParser.ts"]
+        C["Association Engine (Union-Find)\nlib/association/associationEngine.ts"]
+        D["Mismatch Audit\nlib/mismatch/mismatchEngine.ts"]
+        E["Evidence Fusion (Geometric Discounting)\nlib/fusion/fusionEngine.ts"]
+    end
+
+    subgraph Eval["3. Synthetic Evaluation (POST /api/synthetic)"]
+        F["Generators A & B\nlib/synthetic/syntheticGenerator.ts"]
+        G["L2 Logistic Calibration & Metrics\nBrier / ECE / Log-loss / ROC-AUC"]
+    end
+
+    subgraph UI["4. Interactive Workspace & Exports"]
+        H1["Overview Dashboard (Recharts)"]
+        H2["Association / Fusion / Mismatch Views"]
+        H3["Calibration & Reliability Diagrams"]
+        H4["Reports (PDF / JSON / CSV)"]
+        H5["Settings & sessionStorage"]
+    end
+
+    A1 & A2 & A3 & A4 & A5 --> B
+    B --> C
+    B --> D
+    C --> E
+    D -->|"Optional shrinkage (rho_max)"| E
+    F --> G
+    C & D & E --> H1 & H2 & H4
+    G --> H3
+    H5 -.->|"delta, rho_max, b, rule, API mode"| Engine
+```
+
+## Dashboard Screenshots
+
+*To be added after capturing fresh screenshots from the current build (`docs/screenshots/`).*
+
+Recommended views to include:
+- Overview Dashboard (KPIs & Recharts breakdowns)
+- Evidence Ingestion (3 upload adapters, live Windows collector card, full manual form)
+- Association Analysis (4-rule comparison & component size distribution)
+- Evidence Fusion (discount slider $\delta$, comparator scores, explainable trace)
+- Calibration & Evaluation (test metrics & reliability diagram)
+- Mismatch Review & Settings
+
 ## Features
 
 - **Overview Dashboard**: Live KPIs and Recharts visualizations computed directly from the active investigation state.
@@ -16,7 +75,45 @@
 - **Settings**: Configurable investigation metadata, association rule, POSIX path sensitivity, `delta`, `rho_max`, bias `b`, execution mode (client-side local TS or `POST /api/analyze`), `sessionStorage` save/restore toggle, synthetic evaluation defaults, and PDF report options.
 - **Investigation Reports**: Multi-page PDF export (`jsPDF`) with optional mismatch flags and evidence trace, plus normalized JSON and association CSV exports.
 
-## Architecture
+## Research Results (IEEE Paper)
+
+The tables below reproduce the published reference results from *ForensiFuse: A Confidence-Calibrated Framework for Cross-Tool Digital Evidence Corroboration* (reported separately from live app uploads).
+
+### Table I — OTRF Sysmon Association Benchmark
+
+Reported across 8 public OTRF laboratory captures (`6,775` imported Sysmon events):
+
+| Rule | Components | Mixed-GUID Components | Records in Mixed-GUID |
+| :--- | ---: | ---: | ---: |
+| Image path | 2,482 | 13 | 2,823 |
+| Content hash | 6,246 | 146 | 650 |
+| Path + hash union | 2,460 | 13 | 3,436 |
+| Process GUID (control) | 185 | 0 | 0 |
+
+### Table II — Generator A IID Synthetic Evaluation
+
+Mean ± SD across 20 dataset seeds (`6,000` scenarios each, 60/20/20 split):
+
+| Method | Brier ↓ | ECE ↓ | Log-loss ↓ | Raw AUC ↑ |
+| :--- | :---: | :---: | :---: | :---: |
+| Fixed prior 0.5 | 0.2500 ± 0.0000 | 0.0048 ± 0.0030 | 0.6931 ± 0.0000 | 0.5000 ± 0.0000 |
+| Naive | 0.0969 ± 0.0039 | 0.0323 ± 0.0038 | 0.3171 ± 0.0119 | 0.9398 ± 0.0047 |
+| Geometric (0.5; no penalty) | 0.0662 ± 0.0032 | 0.0205 ± 0.0026 | 0.2186 ± 0.0102 | 0.9708 ± 0.0029 |
+| Maximum/group | 0.0642 ± 0.0031 | 0.0189 ± 0.0036 | 0.2121 ± 0.0098 | 0.9723 ± 0.0028 |
+| ESS-style discount | 0.0661 ± 0.0032 | 0.0207 ± 0.0030 | 0.2182 ± 0.0101 | 0.9711 ± 0.0029 |
+| Grouped Dempster | 0.0657 ± 0.0031 | 0.0224 ± 0.0046 | 0.2161 ± 0.0098 | 0.9718 ± 0.0027 |
+| LR groups + calibration | 0.0631 ± 0.0031 | 0.0206 ± 0.0031 | 0.2087 ± 0.0097 | 0.9736 ± 0.0027 |
+
+## Limitations
+
+- Native **Autopsy** binary/database importers and raw **Volatility 3** memory-image acquisition are not implemented (the app accepts Volatility 3 JSON plugin exports).
+- Mixed-GUID diagnostics measure **process-identity consistency**, not adjudicated linkage accuracy.
+- Mismatch flags represent **candidate attribute inconsistencies**, not proven factual contradictions.
+- Synthetic evaluation metrics do **not** establish real-world forensic accuracy, attack-detection performance, or probability of guilt.
+- Browser-based deployments cannot directly read remote hard disks or live RAM; use the included read-only Windows collector script on the target host and upload the resulting `.jsonl` file.
+- `coupled_entities` in the synthetic stress selector is currently identical to `iid`, and `lr_groups` scoring is evaluated inside the synthetic calibration pipeline rather than on live ad-hoc investigations.
+
+## Repository Layout
 
 - `app/` — Next.js App Router UI (`page.tsx`) and stateless API routes (`/api/analyze`, `/api/synthetic`)
 - `components/` — Modular client views (`Sidebar`, `OverviewDashboard`, `IngestionModule`, `AssociationModule`, `FusionModule`, `CalibrationModule`, `MismatchModule`, `ReportsModule`, `MethodologyModule`, `SettingsModule`)
