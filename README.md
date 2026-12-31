@@ -51,15 +51,26 @@ flowchart LR
 
 ## Dashboard Screenshots
 
-*To be added after capturing fresh screenshots from the current build (`docs/screenshots/`).*
+### Overview Dashboard
+![ForensiFuse Overview Dashboard](docs/screenshots/overview.png)
 
-Recommended views to include:
-- Overview Dashboard (KPIs & Recharts breakdowns)
-- Evidence Ingestion (3 upload adapters, live Windows collector card, full manual form)
-- Association Analysis (4-rule comparison & component size distribution)
-- Evidence Fusion (discount slider $\delta$, comparator scores, explainable trace)
-- Calibration & Evaluation (test metrics & reliability diagram)
-- Mismatch Review & Settings
+### Evidence Ingestion
+![ForensiFuse Evidence Ingestion](docs/screenshots/ingestion.png)
+
+### Association Analysis
+![ForensiFuse Association Analysis](docs/screenshots/association.png)
+
+### Evidence Fusion
+![ForensiFuse Evidence Fusion](docs/screenshots/fusion.png)
+
+### Calibration & Evaluation
+![ForensiFuse Calibration and Evaluation](docs/screenshots/calibration.png)
+
+### Mismatch Review
+![ForensiFuse Mismatch Review](docs/screenshots/mismatch.png)
+
+### Settings
+![ForensiFuse Settings](docs/screenshots/settings.png)
 
 ## Features
 
